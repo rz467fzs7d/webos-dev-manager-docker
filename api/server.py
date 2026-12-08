@@ -1,7 +1,6 @@
 """Internal webOS Developer Mode API using Dev Manager's shared device registry."""
 import hmac
 import json
-import os
 import re
 import subprocess
 import urllib.error
@@ -10,7 +9,7 @@ import urllib.request
 from http.server import BaseHTTPRequestHandler, HTTPServer
 from pathlib import Path
 
-DESKTOP = Path("/desktop")
+DESKTOP = Path.home()
 PACKAGE_DIR = DESKTOP / "Downloads"
 DEVICE_FILE = DESKTOP / ".webos/ose/novacom-devices.json"
 NAME = re.compile(r"[a-zA-Z0-9][a-zA-Z0-9_.-]{0,127}")
@@ -82,7 +81,11 @@ def dispatch(method, path, body):
         return {"remaining": devmode(device, False)}
     if action == "extend":
         devmode(device, True)
-        return {"extended": True, "remaining": devmode(device, False)}
+        try:
+            remaining = devmode(device, False)
+        except (ApiError, OSError, ValueError, subprocess.TimeoutExpired):
+            return {"extended": True, "remaining": None, "status_verified": False}
+        return {"extended": True, "remaining": remaining, "status_verified": True}
     if action == "install":
         name = body.get("package")
         if not isinstance(name, str) or not NAME.fullmatch(name) or not name.endswith(".ipk"):

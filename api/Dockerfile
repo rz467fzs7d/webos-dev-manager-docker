@@ -5,10 +5,10 @@ WORKDIR /src
 RUN cargo build --locked --release -p ares-install -p ares-launch -p ares-shell
 FROM debian:bookworm-slim
 RUN apt-get update && apt-get install -y --no-install-recommends python3 ca-certificates libssh-4 && rm -rf /var/lib/apt/lists/* \
-    && useradd -m -u 1000 webos
+    && useradd -m -u 1000 -d /home/devman webos
 COPY --from=build /src/target/release/ares-install /src/target/release/ares-launch /src/target/release/ares-shell /usr/local/bin/
 COPY server.py /opt/server.py
-ENV HOME=/home/webos
+ENV PYTHONDONTWRITEBYTECODE=1 HOME=/home/devman
 USER 1000:1000
 EXPOSE 8080
 ENTRYPOINT ["python3", "/opt/server.py"]
