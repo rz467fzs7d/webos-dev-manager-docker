@@ -1,3 +1,4 @@
 *
 !Dockerfile
 !server.py
+!webos-pair-key.rs
