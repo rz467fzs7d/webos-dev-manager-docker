@@ -1,0 +1,33 @@
+name: Build management API
+on:
+  push:
+    branches: [main]
+    paths: ['api/**', '.github/workflows/api.yml']
+  workflow_dispatch:
+permissions:
+  contents: read
+  packages: write
+jobs:
+  publish:
+    runs-on: ubuntu-24.04
+    steps:
+      - uses: actions/checkout@v4
+      - name: Build and verify
+        run: |
+          set -eu
+          docker build -t webos-api api
+          for tool in ares-install ares-launch ares-shell; do
+            docker run --rm --entrypoint "$tool" webos-api --help
+          done
+          test "$(docker image inspect webos-api --format '{{json .Config.Healthcheck}}')" = null
+      - uses: docker/login-action@v3
+        with:
+          registry: ghcr.io
+          username: ${{ github.actor }}
+          password: ${{ secrets.GITHUB_TOKEN }}
+      - name: Publish
+        run: |
+          set -eu
+          image="ghcr.io/${GITHUB_REPOSITORY,,}:api-${GITHUB_SHA::7}"
+          docker tag webos-api "$image"
+          docker push "$image"
